@@ -1,6 +1,6 @@
 # PresuPro — Handoff conversación
 
-Actualizado: 2026-07-31 tras sesión de deploy + rediseño + nuevas features.
+Actualizado: 2026-07-31 tras sesión de deploy + rediseño + nuevas features + auditoría de seguridad.
 
 ---
 
@@ -20,6 +20,14 @@ App desplegada en Vercel. Repo en GitHub conectado con deploy automático en pus
 ---
 
 ## Lo que YA está hecho
+
+### Fase 10 — Auditoría de seguridad (2026-07-31)
+Sin vulnerabilidades críticas. Resumen:
+- ✅ Secrets solo en `.env.local` (gitignoreado), cero `NEXT_PUBLIC_*` con datos sensibles
+- ✅ Aislamiento multi-tenant correcto: todas las queries filtran por `companyId`
+- ✅ `proxy.ts` protege todas las rutas; server actions llaman `requireOwner()` antes de DB
+- ✅ Zod en todos los formularios, bcrypt coste 10, CSRF cubierto por Next.js
+- ✅ FK constraints impiden borrar clientes con presupuestos
 
 ### Fase 1-6 (sesiones anteriores)
 Ver historial git. Resumen: auth, CRUD presupuestos + clientes + ajustes, PDF, guest mode, tests.
@@ -71,7 +79,10 @@ Ver historial git. Resumen: auth, CRUD presupuestos + clientes + ajustes, PDF, g
 ### Pendiente técnico
 - [ ] **Backup automático DB**: Neon tiene point-in-time restore en Free tier, verificar está activo
 - [ ] **Tests**: cubrir server actions de registro y cambio de contraseña
-- [ ] **Rate limiting** en `/registro` y `/login` para evitar abuso (no crítico para uso familiar)
+- [ ] **Rate limiting** en `/registro` y `/login` para evitar abuso — sin urgencia para uso familiar, necesario si el SaaS crece
+- [ ] **Verificación de email** al registrarse — ahora el registro es abierto sin confirmación; añadir si crece como producto público
+- [ ] **JWT no revocable**: si comprometen una sesión, persiste hasta expirar. Para invalidar todas: rotar `AUTH_SECRET` en Vercel env vars. Sin urgencia actual.
+- [ ] **`isRedirectError`** importado desde `next/dist/client/components/redirect-error` (ruta interna) — vigilar en actualizaciones de Next.js, puede cambiar
 
 ---
 
