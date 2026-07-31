@@ -65,29 +65,17 @@ git clone <repo-url>
 cd presupro
 npm install
 
-# 2. Set up environment variables
-cp .env.example .env.local
-# Fill in .env.local with your values
-
-# 3. Apply migrations
+# 2. Apply migrations
 npx tsx scripts/migrate.ts
 
-# 4. Seed initial data (company + admin user)
+# 3. Seed initial data (company + admin user)
 npx tsx scripts/seed.ts
 
-# 5. Start development server
+# 4. Start development server
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
-
-### Environment variables
-
-```env
-DATABASE_URL="postgresql://..."   # Neon connection string
-AUTH_SECRET="..."                 # openssl rand -base64 32
-AUTH_TRUST_HOST=true
-```
 
 ---
 
@@ -108,11 +96,7 @@ npx tsx scripts/seed.ts     # Seed initial data
 ## Deploy to Vercel
 
 1. Connect repository at [vercel.com](https://vercel.com)
-2. Add environment variables in Settings → Environment Variables:
-   - `DATABASE_URL` — production database connection string
-   - `AUTH_SECRET` — new value from `openssl rand -base64 32`
-   - `AUTH_TRUST_HOST` — `true`
-3. Automatic deploy on every push to `main`
+2. Automatic deploy on every push to `main`
 
 ---
 

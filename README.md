@@ -65,29 +65,17 @@ git clone <repo-url>
 cd presupro
 npm install
 
-# 2. Configurar variables de entorno
-cp .env.example .env.local
-# Editar .env.local con tus valores
-
-# 3. Aplicar migraciones
+# 2. Aplicar migraciones
 npx tsx scripts/migrate.ts
 
-# 4. Sembrar datos iniciales (empresa + admin)
+# 3. Sembrar datos iniciales (empresa + admin)
 npx tsx scripts/seed.ts
 
-# 5. Arrancar en desarrollo
+# 4. Arrancar en desarrollo
 npm run dev
 ```
 
 Abre [http://localhost:3000](http://localhost:3000).
-
-### Variables de entorno
-
-```env
-DATABASE_URL="postgresql://..."   # Connection string de Neon
-AUTH_SECRET="..."                 # openssl rand -base64 32
-AUTH_TRUST_HOST=true
-```
 
 ---
 
@@ -108,11 +96,7 @@ npx tsx scripts/seed.ts     # Sembrar datos iniciales
 ## Deploy en Vercel
 
 1. Conectar repositorio en [vercel.com](https://vercel.com)
-2. Añadir variables de entorno en Settings → Environment Variables:
-   - `DATABASE_URL` — connection string de la BD de producción
-   - `AUTH_SECRET` — valor nuevo generado con `openssl rand -base64 32`
-   - `AUTH_TRUST_HOST` — `true`
-3. Deploy automático en cada push a `main`
+2. Deploy automático en cada push a `main`
 
 ---
 
