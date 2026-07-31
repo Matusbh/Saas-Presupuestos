@@ -281,7 +281,7 @@ function PresupuestoFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editing ? `Editar ${editing.numero}` : "Nuevo presupuesto"}</DialogTitle>
           <DialogDescription>
@@ -414,7 +414,7 @@ function PresupuestoViewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-3 flex-wrap">
             <DialogTitle>Presupuesto {p.numero}</DialogTitle>
@@ -458,9 +458,9 @@ function PresupuestoViewDialog({
           <TablaMini titulo="Líneas" lineas={normales} />
           {anadidas.length > 0 && <TablaMini titulo="Añadidos posteriormente" lineas={anadidas} destacado />}
 
-          <div className="ml-auto w-full max-w-sm rounded border p-4 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{formatEUR(totales.subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">IGIC ({p.igic}%)</span><span>{formatEUR(totales.impuesto)}</span></div>
+          <div className="rounded border p-4 text-sm bg-muted/30">
+            <div className="flex justify-between py-1"><span className="text-muted-foreground">Subtotal</span><span>{formatEUR(totales.subtotal)}</span></div>
+            <div className="flex justify-between py-1"><span className="text-muted-foreground">IGIC ({p.igic}%)</span><span>{formatEUR(totales.impuesto)}</span></div>
             <div className="border-t mt-1 pt-2 flex justify-between font-semibold"><span>Total</span><span>{formatEUR(totales.total)}</span></div>
           </div>
 
