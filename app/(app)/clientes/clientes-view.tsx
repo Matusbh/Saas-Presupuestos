@@ -113,7 +113,7 @@ export function ClientesView({ clientes }: { clientes: Cliente[] }) {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl flex flex-col max-h-[90dvh]">
           <DialogHeader>
             <DialogTitle>{editing ? "Editar cliente" : "Nuevo cliente"}</DialogTitle>
             <DialogDescription>

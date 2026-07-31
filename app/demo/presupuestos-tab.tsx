@@ -281,8 +281,8 @@ function PresupuestoFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-4xl flex flex-col max-h-[90dvh]">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{editing ? `Editar ${editing.numero}` : "Nuevo presupuesto"}</DialogTitle>
           <DialogDescription>
             {editing && editing.estado !== "borrador"
@@ -291,7 +291,7 @@ function PresupuestoFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4">
+        <div className="overflow-y-auto flex-1 grid gap-4 px-1">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label>Cliente *</Label>
@@ -364,7 +364,7 @@ function PresupuestoFormDialog({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t pt-3">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={submit}>{editing ? "Guardar cambios" : "Crear"}</Button>
         </DialogFooter>
@@ -414,8 +414,8 @@ function PresupuestoViewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-4xl flex flex-col max-h-[90dvh]">
+        <DialogHeader className="shrink-0">
           <div className="flex items-center gap-3 flex-wrap">
             <DialogTitle>Presupuesto {p.numero}</DialogTitle>
             <Badge variant={estadoBadgeVariant(p.estado)}>{estadoLabel(p.estado)}</Badge>
@@ -423,7 +423,7 @@ function PresupuestoViewDialog({
           <DialogDescription>{p.titulo ?? "Sin título"} · {formatDate(p.fecha)}</DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4">
+        <div className="overflow-y-auto flex-1 grid gap-4 px-1">
           <div className="flex gap-2 flex-wrap">
             <Button variant="outline" onClick={onEdit}>Editar</Button>
             <Select value={p.estado} onValueChange={(v) => onEstado((v as Estado) ?? "borrador")}>
