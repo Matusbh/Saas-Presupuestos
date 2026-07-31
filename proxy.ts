@@ -4,7 +4,9 @@ import { NextResponse } from "next/server"
 export const proxy = auth((req) => {
   const { nextUrl } = req
   const isLoggedIn = !!req.auth
-  const isAuthRoute = nextUrl.pathname.startsWith("/login")
+  const isAuthRoute =
+    nextUrl.pathname.startsWith("/login") ||
+    nextUrl.pathname.startsWith("/registro")
   const isPublicApi = nextUrl.pathname.startsWith("/api/auth")
 
   if (isPublicApi) return NextResponse.next()
