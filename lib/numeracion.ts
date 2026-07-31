@@ -1,9 +1,7 @@
 import { sql } from "drizzle-orm"
 import { db, contadoresAnuales } from "@/lib/db"
-
-export function formatearNumero(anio: number, n: number) {
-  return `${anio}-${String(n).padStart(3, "0")}`
-}
+export { formatearNumero } from "./numeracion-format"
+import { formatearNumero } from "./numeracion-format"
 
 export async function siguienteNumero(companyId: string, anio: number) {
   const [row] = await db
