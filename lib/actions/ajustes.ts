@@ -3,7 +3,9 @@
 import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { db, companies, settings } from "@/lib/db"
+import { users } from "@/lib/db/schema"
 import { requireOwner } from "@/lib/session"
+import bcrypt from "bcryptjs"
 import {
   companySchema,
   normalizeCompany,
@@ -66,5 +68,28 @@ export async function updateSettings(_prev: unknown, formData: FormData): Promis
     })
   }
   revalidatePath("/ajustes")
+  return { ok: true }
+}
+
+export async function cambiarPassword(_prev: unknown, formData: FormData): Promise<Result> {
+  const { userId } = await requireOwner()
+
+  const actual = formData.get("actual") as string
+  const nueva = formData.get("nueva") as string
+  const confirmar = formData.get("confirmar") as string
+
+  if (!actual || !nueva || !confirmar) return { ok: false, error: "Todos los campos son obligatorios" }
+  if (nueva.length < 8) return { ok: false, error: "La nueva contraseña debe tener al menos 8 caracteres" }
+  if (nueva !== confirmar) return { ok: false, error: "Las contraseñas no coinciden" }
+
+  const [user] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, userId)).limit(1)
+  if (!user) return { ok: false, error: "Usuario no encontrado" }
+
+  const ok = await bcrypt.compare(actual, user.passwordHash)
+  if (!ok) return { ok: false, error: "La contraseña actual no es correcta" }
+
+  const hash = await bcrypt.hash(nueva, 10)
+  await db.update(users).set({ passwordHash: hash }).where(eq(users.id, userId))
+
   return { ok: true }
 }

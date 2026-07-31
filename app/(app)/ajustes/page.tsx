@@ -1,6 +1,7 @@
 import { getAjustes } from "@/lib/actions/ajustes"
 import { EmpresaForm } from "./empresa-form"
 import { SettingsForm } from "./settings-form"
+import { CambiarPasswordForm } from "./cambiar-password-form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default async function AjustesPage() {
@@ -34,6 +35,17 @@ export default async function AjustesPage() {
         </CardHeader>
         <CardContent>
           <SettingsForm settings={settings} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Cambiar contraseña</CardTitle>
+          <CardDescription>
+            Introduce tu contraseña actual para confirmar el cambio.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CambiarPasswordForm />
         </CardContent>
       </Card>
     </div>

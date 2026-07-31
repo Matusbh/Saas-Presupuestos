@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import Link from "next/link"
 
 const initial = { error: null as string | null }
 
@@ -59,6 +60,12 @@ export function LoginForm() {
         </form>
         <p className="text-xs text-muted-foreground text-center">
           El modo invitado usa datos de prueba locales que caducan en 1 hora.
+        </p>
+        <p className="text-sm text-muted-foreground text-center">
+          ¿Sin cuenta?{" "}
+          <Link href="/registro" className="text-foreground font-medium hover:underline underline-offset-4">
+            Crear cuenta
+          </Link>
         </p>
       </CardFooter>
     </Card>
