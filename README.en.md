@@ -97,14 +97,3 @@ npx tsx scripts/seed.ts     # Seed initial data
 
 1. Connect repository at [vercel.com](https://vercel.com)
 2. Automatic deploy on every push to `main`
-
----
-
-## Default credentials (development seed)
-
-| Field | Value |
-|-------|-------|
-| Email | `admin@jaroreformas.es` |
-| Password | `cambia-esto-al-entrar` |
-
-Change from Settings → Change password after first login.

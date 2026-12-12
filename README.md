@@ -97,14 +97,3 @@ npx tsx scripts/seed.ts     # Sembrar datos iniciales
 
 1. Conectar repositorio en [vercel.com](https://vercel.com)
 2. Deploy automático en cada push a `main`
-
----
-
-## Credenciales por defecto (seed de desarrollo)
-
-| Campo | Valor |
-|-------|-------|
-| Email | `admin@jaroreformas.es` |
-| Contraseña | `cambia-esto-al-entrar` |
-
-Cambiar desde Ajustes → Cambiar contraseña tras el primer inicio de sesión.

@@ -15,7 +15,7 @@ App desplegada en Vercel. Repo en GitHub conectado con deploy automático en pus
 - Env vars en Vercel configuradas: `DATABASE_URL`, `AUTH_SECRET` (nuevo), `AUTH_TRUST_HOST=true`
 
 ### Login app
-- Admin: `admin@jaroreformas.es` / `cambia-esto-al-entrar` ← cambiar desde Ajustes → Cambiar contraseña
+- Admin: cambiar la contraseña por defecto desde Ajustes → Cambiar contraseña
 
 ---
 
