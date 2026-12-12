@@ -37,6 +37,7 @@ export default async function VerPresupuestoPage({
   const { presupuesto: p, cliente, lineas } = data
   const { company } = await getAjustes()
 
+  const pendientesIa = lineas.filter((l) => l.origen === "ia" && !l.revisada).length
   const normales = lineas.filter((l) => !l.anadidaPosteriormente)
   const anadidas = lineas.filter((l) => l.anadidaPosteriormente)
 
@@ -68,6 +69,14 @@ export default async function VerPresupuestoPage({
           >
             Editar
           </Link>
+          {pendientesIa > 0 ? (
+            <Link
+              href={`/presupuestos/${p.id}/editar`}
+              className={cn(buttonVariants({ variant: "default" }))}
+            >
+              Revisar líneas de la IA ({pendientesIa})
+            </Link>
+          ) : (
           <DownloadPDF
             data={{
               numero: p.numero,
@@ -109,9 +118,25 @@ export default async function VerPresupuestoPage({
               totales,
             }}
           />
+          )}
           <PresupuestoAcciones id={p.id} estado={p.estado} />
         </div>
       </div>
+
+      {pendientesIa > 0 && (
+        <div
+          role="status"
+          className="rounded-lg border-2 border-amber-500/60 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-amber-900 dark:text-amber-200"
+        >
+          <p className="font-medium">
+            Borrador hecho con IA:{" "}
+            {pendientesIa === 1 ? "falta 1 línea por revisar." : `faltan ${pendientesIa} líneas por revisar.`}
+          </p>
+          <p className="text-sm mt-0.5">
+            El PDF y el envío se desbloquean cuando todas estén marcadas como correctas.
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 rounded-lg border p-4 bg-muted/20">
         <div>

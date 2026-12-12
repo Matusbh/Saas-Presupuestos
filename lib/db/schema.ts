@@ -6,6 +6,7 @@ import {
   integer,
   numeric,
   boolean,
+  jsonb,
   pgEnum,
   uniqueIndex,
   index,
@@ -20,6 +21,8 @@ export const estadoPresupuestoEnum = pgEnum("estado_presupuesto", [
   "rechazado",
 ])
 export const unidadEnum = pgEnum("unidad", ["m2", "h", "ud", "ml", "m3", "kg"])
+export const origenLineaEnum = pgEnum("origen_linea", ["manual", "ia"])
+export const fuenteIaEnum = pgEnum("fuente_ia", ["texto", "voz"])
 
 export const companies = pgTable("companies", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -51,6 +54,9 @@ export const settings = pgTable("settings", {
     .default(
       "Forma de pago: 50% al inicio del trabajo, 25% a mitad de obra, 25% restante a la finalización."
     ),
+  // Apagado por defecto: el registro es abierto y la IA cuesta dinero.
+  // Solo el operador lo enciende (scripts/activar-ia.ts).
+  iaHabilitada: boolean("ia_habilitada").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -150,9 +156,56 @@ export const lineas = pgTable(
     igicLinea: numeric("igic_linea", { precision: 5, scale: 2 }),
     anadidaPosteriormente: boolean("anadida_posteriormente").notNull().default(false),
     fechaAnadida: timestamp("fecha_anadida", { withTimezone: true }),
+    // Quién propuso la línea. No cambia al revisarla: así queda trazabilidad.
+    origen: origenLineaEnum("origen").notNull().default("manual"),
+    // Las líneas de la IA nacen sin revisar; las manuales se dan por revisadas.
+    revisada: boolean("revisada").notNull().default(true),
+    // true = el precio no lo ha puesto el usuario ni sale del catálogo (lo sugirió la IA).
+    precioSugerido: boolean("precio_sugerido").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("lineas_presupuesto_idx").on(t.presupuestoId)]
+)
+
+export const catalogoPartidas = pgTable(
+  "catalogo_partidas",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    concepto: text("concepto").notNull(),
+    unidad: unidadEnum("unidad").notNull().default("ud"),
+    // Puede faltar: entonces la IA sugiere uno y la línea queda marcada.
+    precio: numeric("precio", { precision: 12, scale: 2 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("catalogo_company_idx").on(t.companyId)]
+)
+
+// Una fila por cada llamada a la IA: texto original, modelo, tokens y respuesta.
+// Sirve para auditar, depurar, contar el límite diario y, más adelante, para la voz.
+export const generacionesIa = pgTable(
+  "generaciones_ia",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    presupuestoId: uuid("presupuesto_id").references(() => presupuestos.id, {
+      onDelete: "set null",
+    }),
+    fuente: fuenteIaEnum("fuente").notNull().default("texto"),
+    texto: text("texto").notNull(),
+    modelo: text("modelo").notNull(),
+    tokensEntrada: integer("tokens_entrada"),
+    tokensSalida: integer("tokens_salida"),
+    respuesta: jsonb("respuesta"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("generaciones_company_fecha_idx").on(t.companyId, t.createdAt)]
 )
 
 export const companiesRelations = relations(companies, ({ one, many }) => ({
@@ -190,3 +243,4 @@ export type Cliente = typeof clientes.$inferSelect
 export type Presupuesto = typeof presupuestos.$inferSelect
 export type Linea = typeof lineas.$inferSelect
 export type User = typeof users.$inferSelect
+export type PartidaCatalogo = typeof catalogoPartidas.$inferSelect

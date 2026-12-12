@@ -1,15 +1,15 @@
 "use server"
 
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { db, presupuestos, lineas, clientes } from "@/lib/db"
+import { db, presupuestos, lineas, clientes, catalogoPartidas } from "@/lib/db"
 import { requireOwner } from "@/lib/session"
 import {
   presupuestoSchema,
   estadoEnumSchema,
   type PresupuestoInput,
 } from "@/lib/validators/presupuesto"
-import { siguienteNumero } from "@/lib/numeracion"
+import { insertarPresupuesto } from "@/lib/presupuestos/insertar"
 
 type Result =
   | { ok: true; id: string }
@@ -62,31 +62,19 @@ export async function crearPresupuesto(input: PresupuestoInput): Promise<Result>
     return { ok: false, error: "Datos inválidos", issues: parsed.error.flatten().fieldErrors as Record<string, string[]> }
   }
   const data = parsed.data
-  const fecha = new Date(data.fecha)
-  const anio = fecha.getFullYear()
-  const numero = await siguienteNumero(companyId, anio)
-
-  const [row] = await db
-    .insert(presupuestos)
-    .values({
-      companyId,
+  const id = await insertarPresupuesto(
+    companyId,
+    {
       clienteId: data.clienteId,
-      numero,
-      anio,
-      fecha,
+      fecha: new Date(data.fecha),
       titulo: data.titulo || null,
       descripcionObra: data.descripcionObra || null,
-      estado: "borrador",
       igic: data.igic,
       condicionesPago: data.condicionesPago,
       notas: data.notas || null,
-    })
-    .returning({ id: presupuestos.id })
-
-  await db.insert(lineas).values(
-    data.lineas.map((l, idx) => ({
-      presupuestoId: row.id,
-      orden: idx,
+    },
+    // Lo que se crea desde el formulario es siempre manual.
+    data.lineas.map((l) => ({
       descripcion: l.descripcion,
       cantidad: l.cantidad,
       unidad: l.unidad,
@@ -96,7 +84,7 @@ export async function crearPresupuesto(input: PresupuestoInput): Promise<Result>
   )
 
   revalidatePath("/presupuestos")
-  return { ok: true, id: row.id }
+  return { ok: true, id }
 }
 
 export async function actualizarPresupuesto(
@@ -147,6 +135,11 @@ export async function actualizarPresupuesto(
     const l = data.lineas[idx]
     if (l.id && existingIds.has(l.id)) {
       const prev = existingLineas.find((x) => x.id === l.id)!
+      // origen: siempre el de la base de datos. revisada: una línea manual siempre lo está;
+      // una de la IA pasa a revisada cuando el usuario la confirma (y no vuelve atrás).
+      // precioSugerido: solo puede pasar de true a false (cuando el usuario pone su precio).
+      const revisada = prev.origen === "manual" || prev.revisada || l.revisada === true
+      const precioSugerido = prev.precioSugerido && l.precioSugerido !== false
       await db
         .update(lineas)
         .set({
@@ -158,6 +151,8 @@ export async function actualizarPresupuesto(
           igicLinea: l.igicLinea,
           anadidaPosteriormente: prev.anadidaPosteriormente,
           fechaAnadida: prev.fechaAnadida,
+          revisada,
+          precioSugerido,
         })
         .where(eq(lineas.id, l.id))
     } else {
@@ -175,15 +170,81 @@ export async function actualizarPresupuesto(
     }
   }
 
+  await guardarPreciosEnCatalogo(companyId, data.lineas)
+
   revalidatePath("/presupuestos")
   revalidatePath(`/presupuestos/${id}`)
   return { ok: true, id }
+}
+
+/**
+ * Casilla "Guardar este precio en mis Precios" del editor: si ya existe una partida
+ * con el mismo concepto (sin distinguir mayúsculas), se actualiza; si no, se crea.
+ */
+async function guardarPreciosEnCatalogo(companyId: string, lineasInput: PresupuestoInput["lineas"]) {
+  for (const l of lineasInput) {
+    if (!l.guardarEnCatalogo) continue
+    const concepto = l.descripcion.trim()
+    const [existente] = await db
+      .select({ id: catalogoPartidas.id })
+      .from(catalogoPartidas)
+      .where(
+        and(
+          eq(catalogoPartidas.companyId, companyId),
+          sql`lower(${catalogoPartidas.concepto}) = lower(${concepto})`
+        )
+      )
+      .limit(1)
+    if (existente) {
+      await db
+        .update(catalogoPartidas)
+        .set({ unidad: l.unidad, precio: l.precioUnitario, updatedAt: new Date() })
+        .where(eq(catalogoPartidas.id, existente.id))
+    } else {
+      await db
+        .insert(catalogoPartidas)
+        .values({ companyId, concepto, unidad: l.unidad, precio: l.precioUnitario })
+    }
+  }
+}
+
+/** Líneas propuestas por la IA que el usuario aún no ha confirmado. */
+async function contarLineasIaPendientes(presupuestoId: string) {
+  const rows = await db
+    .select({ id: lineas.id })
+    .from(lineas)
+    .where(
+      and(
+        eq(lineas.presupuestoId, presupuestoId),
+        eq(lineas.origen, "ia"),
+        eq(lineas.revisada, false)
+      )
+    )
+  return rows.length
 }
 
 export async function cambiarEstadoPresupuesto(id: string, estado: string): Promise<Result> {
   const { companyId } = await requireOwner()
   const parsed = estadoEnumSchema.safeParse(estado)
   if (!parsed.success) return { ok: false, error: "Estado inválido" }
+
+  // Un borrador de la IA nunca se da por bueno solo: no se puede enviar ni aceptar
+  // con líneas sin revisar. Se comprueba aquí, en el servidor, no solo en la pantalla.
+  if (parsed.data !== "borrador" && parsed.data !== "rechazado") {
+    const [propio] = await db
+      .select({ id: presupuestos.id })
+      .from(presupuestos)
+      .where(and(eq(presupuestos.id, id), eq(presupuestos.companyId, companyId)))
+      .limit(1)
+    if (!propio) return { ok: false, error: "Presupuesto no encontrado" }
+    const pendientes = await contarLineasIaPendientes(id)
+    if (pendientes > 0) {
+      return {
+        ok: false,
+        error: `Revisa antes ${pendientes === 1 ? "la línea propuesta" : `las ${pendientes} líneas propuestas`} por la IA (botón Editar).`,
+      }
+    }
+  }
 
   const set: Record<string, unknown> = { estado: parsed.data, updatedAt: new Date() }
   if (parsed.data === "enviado") set.fechaEnviado = new Date()

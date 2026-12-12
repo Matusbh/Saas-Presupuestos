@@ -51,6 +51,9 @@ export default async function EditarPresupuestoPage({
             precioUnitario: l.precioUnitario,
             igicLinea: l.igicLinea,
             anadidaPosteriormente: l.anadidaPosteriormente,
+            origen: l.origen,
+            revisada: l.revisada,
+            precioSugerido: l.precioSugerido,
           })),
         }}
       />

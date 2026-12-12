@@ -31,6 +31,13 @@ type FormLinea = {
   precioUnitario: string
   igicLinea: string | null
   anadidaPosteriormente?: boolean
+  // Revisión de líneas propuestas por la IA
+  origen?: "manual" | "ia"
+  revisada?: boolean
+  precioSugerido?: boolean
+  // Solo en pantalla: el precio venía sugerido al abrir (para ofrecer guardarlo en Precios)
+  precioEraSugerido?: boolean
+  guardarEnCatalogo?: boolean
 }
 
 type Initial = {
@@ -47,6 +54,9 @@ type Initial = {
     igicLinea: string | null
     id?: string
     anadidaPosteriormente?: boolean
+    origen?: "manual" | "ia"
+    revisada?: boolean
+    precioSugerido?: boolean
   })[]
 }
 
@@ -78,7 +88,16 @@ export function PresupuestoForm({
     initial.lineas.map((l) => ({
       ...l,
       clientKey: nextKey(),
+      precioEraSugerido: l.precioSugerido === true,
     }))
+  )
+  const pendientesIa = lineas.filter((l) => l.origen === "ia" && !l.revisada).length
+
+  // Base UI solo traduce valor → etiqueta si conoce la lista de items; sin esto,
+  // el disparador muestra el UUID del cliente mientras el desplegable no se ha abierto.
+  const clienteItems = useMemo(
+    () => clientes.map((c) => ({ value: c.id, label: c.nombre })),
+    [clientes]
   )
 
   const totales = useMemo(() => {
@@ -132,6 +151,9 @@ export function PresupuestoForm({
         unidad: l.unidad,
         precioUnitario: l.precioUnitario,
         igicLinea: l.igicLinea,
+        revisada: l.revisada,
+        precioSugerido: l.precioSugerido,
+        guardarEnCatalogo: l.guardarEnCatalogo,
       })),
     }
 
@@ -154,7 +176,11 @@ export function PresupuestoForm({
       <div className="grid gap-4 md:grid-cols-2">
         <div className="grid gap-2">
           <Label htmlFor="cliente">Cliente *</Label>
-          <Select value={clienteId} onValueChange={(v) => setClienteId(v ?? "")}>
+          <Select
+            value={clienteId}
+            onValueChange={(v) => setClienteId(v ?? "")}
+            items={clienteItems}
+          >
             <SelectTrigger id="cliente">
               <SelectValue placeholder="Selecciona cliente" />
             </SelectTrigger>
@@ -203,6 +229,22 @@ export function PresupuestoForm({
             Añadir línea
           </Button>
         </div>
+        {pendientesIa > 0 && (
+          <div
+            role="status"
+            className="rounded-lg border-2 border-amber-500/60 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-amber-900 dark:text-amber-200"
+          >
+            <p className="font-medium">
+              {pendientesIa === 1
+                ? "Queda 1 línea propuesta por la IA sin revisar."
+                : `Quedan ${pendientesIa} líneas propuestas por la IA sin revisar.`}
+            </p>
+            <p className="text-sm mt-0.5">
+              Comprueba cada una (cantidad y precio) y pulsa «Correcta». Hasta entonces no se puede
+              enviar ni descargar el PDF.
+            </p>
+          </div>
+        )}
         <div className="grid gap-3">
           {lineas.map((l) => (
             <LineaRow
@@ -272,8 +314,32 @@ function LineaRow({
   onRemove: () => void
   canRemove: boolean
 }) {
+  const esIa = linea.origen === "ia"
+  const pendiente = esIa && !linea.revisada
   return (
-    <div className="grid gap-3 rounded-lg border p-3 md:grid-cols-[minmax(0,3fr)_repeat(4,minmax(0,1fr))_auto] md:items-end">
+    <div
+      className={
+        "grid gap-3 rounded-lg p-3 md:grid-cols-[minmax(0,3fr)_repeat(4,minmax(0,1fr))_auto] md:items-end " +
+        (pendiente ? "border-2 border-amber-500 bg-amber-50/60 dark:bg-amber-950/20" : "border")
+      }
+    >
+      {esIa && (
+        <div className="md:col-span-6 flex items-center justify-between gap-3 flex-wrap">
+          <span
+            className={
+              "text-xs font-semibold uppercase tracking-wide " +
+              (pendiente ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground")
+            }
+          >
+            {pendiente ? "Propuesta por la IA · revisar" : "Propuesta por la IA · revisada"}
+          </span>
+          {pendiente && (
+            <Button type="button" size="sm" onClick={() => onChange({ revisada: true })}>
+              ✓ Correcta
+            </Button>
+          )}
+        </div>
+      )}
       <div className="grid gap-1.5">
         <Label className="text-xs">Descripción</Label>
         <Input
@@ -310,7 +376,10 @@ function LineaRow({
         <Input
           inputMode="decimal"
           value={linea.precioUnitario}
-          onChange={(e) => onChange({ precioUnitario: e.target.value })}
+          aria-describedby={linea.precioSugerido ? `${linea.clientKey}-sugerido` : undefined}
+          className={linea.precioSugerido ? "border-2 border-dashed border-amber-500 bg-amber-100/60 dark:bg-amber-900/30" : ""}
+          // Al escribir un precio, ese precio pasa a ser del usuario.
+          onChange={(e) => onChange({ precioUnitario: e.target.value, precioSugerido: false })}
         />
       </div>
       <div className="grid gap-1.5">
@@ -334,6 +403,27 @@ function LineaRow({
           Quitar
         </Button>
       </div>
+      {linea.precioSugerido && (
+        <p
+          id={`${linea.clientKey}-sugerido`}
+          className="md:col-span-6 text-sm text-amber-800 dark:text-amber-300"
+        >
+          {Number(linea.precioUnitario) > 0
+            ? "Precio sugerido por la IA, no es tuyo. Escribe tu precio o déjalo si te vale."
+            : "Sin precio: no está en tus Precios. Escribe el tuyo."}
+        </p>
+      )}
+      {esIa && linea.precioEraSugerido && !linea.precioSugerido && (
+        <label className="md:col-span-6 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={linea.guardarEnCatalogo ?? false}
+            onChange={(e) => onChange({ guardarEnCatalogo: e.target.checked })}
+          />
+          Guardar este precio en mis Precios para la próxima vez
+        </label>
+      )}
       {linea.anadidaPosteriormente && (
         <div className="md:col-span-6 text-xs text-amber-700 dark:text-amber-400">
           Añadida posteriormente

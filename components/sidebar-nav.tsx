@@ -2,13 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, FileText, Users, Settings } from "lucide-react"
+import { LayoutDashboard, FileText, Users, Settings, Tags } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const nav = [
   { href: "/dashboard",    label: "Dashboard",      icon: LayoutDashboard },
   { href: "/presupuestos", label: "Presupuestos",   icon: FileText },
   { href: "/clientes",     label: "Clientes",       icon: Users },
+  { href: "/precios",      label: "Precios",        icon: Tags },
   { href: "/ajustes",      label: "Ajustes",        icon: Settings },
 ]
 

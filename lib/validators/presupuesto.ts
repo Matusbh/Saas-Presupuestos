@@ -19,6 +19,11 @@ export const lineaSchema = z.object({
     (v) => (typeof v === "string" && v.trim() === "" ? null : v),
     decimal.nullable()
   ),
+  // Revisión de líneas propuestas por la IA. El servidor decide qué valores acepta:
+  // el origen de una línea nunca lo manda el navegador.
+  revisada: z.boolean().optional(),
+  precioSugerido: z.boolean().optional(),
+  guardarEnCatalogo: z.boolean().optional(),
 })
 
 export type LineaInput = z.infer<typeof lineaSchema>

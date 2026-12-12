@@ -1,12 +1,14 @@
 import { auth } from "@/lib/auth"
+import { getAjustes } from "@/lib/actions/ajustes"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { Plus, Users, Settings } from "lucide-react"
+import { Plus, Users, Settings, Sparkles } from "lucide-react"
 
 export default async function DashboardPage() {
   const session = await auth()
   const nombre = session?.user.nombre ?? "usuario"
+  const { settings } = await getAjustes()
 
   return (
     <div className="max-w-2xl grid gap-10">
@@ -39,6 +41,24 @@ export default async function DashboardPage() {
           Crear presupuesto
         </Link>
       </div>
+
+      {settings?.iaHabilitada && (
+        <div className="rounded-xl border-2 border-primary/30 bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between shadow-sm">
+          <div>
+            <h2 className="font-semibold text-foreground">Presupuesto rápido</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Escribe lo que has visto en la obra y te preparo un borrador con tus precios.
+            </p>
+          </div>
+          <Link
+            href="/presupuestos/rapido"
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "shrink-0 gap-2")}
+          >
+            <Sparkles className="size-4" />
+            Escribir la obra
+          </Link>
+        </div>
+      )}
 
       {/* Secondary links */}
       <div className="grid grid-cols-2 gap-3">
